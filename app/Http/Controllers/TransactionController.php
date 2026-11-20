@@ -143,6 +143,7 @@ class TransactionController extends Controller
                 'comments' => 'nullable|string|max:1000',
                 'is_recurring' => 'nullable|boolean',
                 'is_credit' => 'nullable|boolean',
+                'is_debit' => 'nullable|boolean',
                 'is_debt_payment' => 'nullable|boolean',
                 'debt_component' => 'nullable|in:principal,interest',
             ], [
@@ -191,6 +192,7 @@ class TransactionController extends Controller
                 'comments' => 'nullable|string|max:1000',
                 'is_recurring' => 'nullable|boolean',
                 'is_credit' => 'nullable|boolean',
+                'is_debit' => 'nullable|boolean',
                 'is_debt_payment' => 'nullable|boolean',
                 'debt_component' => 'nullable|in:principal,interest',
             ], [
@@ -378,6 +380,7 @@ class TransactionController extends Controller
                 'Comments',
                 'Recurring',
                 'Credit',
+                'Debit',
                 'Debt Payment',
                 'Debt Component',
             ]);
@@ -401,6 +404,7 @@ class TransactionController extends Controller
                     $data['comments'] ?? '',
                     $data['is_recurring'] ? 'Yes' : 'No',
                     $data['is_credit'] ? 'Yes' : 'No',
+                    $data['is_debit'] ? 'Yes' : 'No',
                     $data['is_debt_payment'] ? 'Yes' : 'No',
                     $data['debt_component'] ?? '',
                 ]);

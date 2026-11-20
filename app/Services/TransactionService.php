@@ -215,7 +215,7 @@ class TransactionService implements TransactionServiceInterface
     /**
      * Create a new transaction.
      *
-     * @param  array{date: string, period: string, category_id: int, account_id?: int|null, amount_cad?: float|string|null, amount_usd?: float|string|null, amount_cop?: float|string|null, comments?: string|null, is_recurring?: bool, is_credit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
+     * @param  array{date: string, period: string, category_id: int, account_id?: int|null, amount_cad?: float|string|null, amount_usd?: float|string|null, amount_cop?: float|string|null, comments?: string|null, is_recurring?: bool, is_credit?: bool, is_debit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
      */
     public function create(array $data): TransactionEntity
     {
@@ -225,10 +225,13 @@ class TransactionService implements TransactionServiceInterface
         // Validate category exists
         $this->validateCategory($data['category_id']);
         $this->validateIncomeRequiresAccount($data);
+        $this->validateCreditAndDebitAreExclusive($data);
         $this->validateCreditRequiresAssetAccount($data);
+        $this->validateDebitRequiresLiabilityAccount($data);
         $this->validateDebtPayment($data);
 
         $data['is_credit'] = (bool) ($data['is_credit'] ?? false);
+        $data['is_debit'] = (bool) ($data['is_debit'] ?? false);
         $data['is_debt_payment'] = (bool) ($data['is_debt_payment'] ?? false);
         $data['user_id'] = $this->owner->id();
 
@@ -241,7 +244,7 @@ class TransactionService implements TransactionServiceInterface
     /**
      * Update an existing transaction.
      *
-     * @param  array{date?: string, period?: string, category_id?: int, account_id?: int|null, amount_cad?: float|string|null, amount_usd?: float|string|null, amount_cop?: float|string|null, comments?: string|null, is_recurring?: bool, is_credit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
+     * @param  array{date?: string, period?: string, category_id?: int, account_id?: int|null, amount_cad?: float|string|null, amount_usd?: float|string|null, amount_cop?: float|string|null, comments?: string|null, is_recurring?: bool, is_credit?: bool, is_debit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
      */
     public function update(int $id, array $data): TransactionEntity
     {
@@ -261,13 +264,20 @@ class TransactionService implements TransactionServiceInterface
         $candidate = $transaction->replicate();
         $candidate->forceFill(array_intersect_key($data, array_flip([
             'is_credit',
+            'is_debit',
             'account_id',
         ])));
+        $this->validateCreditAndDebitAreExclusiveFromTransaction($candidate);
         $this->validateCreditRequiresAssetAccountFromTransaction($candidate);
+        $this->validateDebitRequiresLiabilityAccountFromTransaction($candidate);
         $this->validateDebtPayment($data, $transaction);
 
         if (array_key_exists('is_credit', $data)) {
             $data['is_credit'] = (bool) $data['is_credit'];
+        }
+
+        if (array_key_exists('is_debit', $data)) {
+            $data['is_debit'] = (bool) $data['is_debit'];
         }
 
         if (array_key_exists('is_debt_payment', $data)) {
@@ -367,6 +377,7 @@ class TransactionService implements TransactionServiceInterface
             'comments' => $source->comments,
             'is_recurring' => $source->is_recurring,
             'is_credit' => (bool) $source->is_credit,
+            'is_debit' => (bool) $source->is_debit,
             'is_debt_payment' => (bool) $source->is_debt_payment,
             'debt_component' => $source->debt_component,
         ];
@@ -480,6 +491,7 @@ class TransactionService implements TransactionServiceInterface
             'comments' => $transaction->comments,
             'is_recurring' => $transaction->is_recurring,
             'is_credit' => (bool) $transaction->is_credit,
+            'is_debit' => (bool) $transaction->is_debit,
             'is_debt_payment' => (bool) $transaction->is_debt_payment,
             'debt_component' => $transaction->debt_component,
         ];
@@ -623,9 +635,67 @@ class TransactionService implements TransactionServiceInterface
     }
 
     /**
+     * A debit reduces what is owed. It is the liability counterpart of a
+     * credit, so it is only valid on a liability account.
+     *
+     * @param  array{account_id?: int|null, is_debit?: bool}  $data
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function validateDebitRequiresLiabilityAccount(array $data): void
+    {
+        if (! (bool) ($data['is_debit'] ?? false)) {
+            return;
+        }
+
+        $accountId = $data['account_id'] ?? null;
+        $account = $accountId
+            ? Account::query()->forUser($this->owner->id())->find($accountId)
+            : null;
+
+        if (! $account?->isLiability()) {
+            throw new \InvalidArgumentException('Debit transactions can only be recorded on a liability account.');
+        }
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private function validateDebitRequiresLiabilityAccountFromTransaction(Transaction $transaction): void
+    {
+        $this->validateDebitRequiresLiabilityAccount([
+            'account_id' => $transaction->account_id,
+            'is_debit' => (bool) $transaction->is_debit,
+        ]);
+    }
+
+    /**
+     * @param  array{is_credit?: bool, is_debit?: bool}  $data
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function validateCreditAndDebitAreExclusive(array $data): void
+    {
+        if ((bool) ($data['is_credit'] ?? false) && (bool) ($data['is_debit'] ?? false)) {
+            throw new \InvalidArgumentException('A transaction cannot be both a credit and a debit.');
+        }
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private function validateCreditAndDebitAreExclusiveFromTransaction(Transaction $transaction): void
+    {
+        $this->validateCreditAndDebitAreExclusive([
+            'is_credit' => (bool) $transaction->is_credit,
+            'is_debit' => (bool) $transaction->is_debit,
+        ]);
+    }
+
+    /**
      * Complementary cash used to pay a debt must be a regular spend on an account.
      *
-     * @param  array{category_id?: int, account_id?: int|null, is_credit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
+     * @param  array{category_id?: int, account_id?: int|null, is_credit?: bool, is_debit?: bool, is_debt_payment?: bool, debt_component?: string|null}  $data
      *
      * @throws \InvalidArgumentException
      */
@@ -658,6 +728,14 @@ class TransactionService implements TransactionServiceInterface
 
         if ($isCredit) {
             throw new \InvalidArgumentException('A credit transaction cannot also be a debt payment.');
+        }
+
+        $isDebit = array_key_exists('is_debit', $data)
+            ? (bool) $data['is_debit']
+            : (bool) $existing?->is_debit;
+
+        if ($isDebit) {
+            throw new \InvalidArgumentException('A debit transaction cannot also be a debt payment.');
         }
 
         $debtComponent = array_key_exists('debt_component', $data)

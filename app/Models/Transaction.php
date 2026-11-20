@@ -25,6 +25,7 @@ class Transaction extends Model
         'comments',
         'is_recurring',
         'is_credit',
+        'is_debit',
         'is_debt_payment',
         'debt_component',
     ];
@@ -33,6 +34,7 @@ class Transaction extends Model
         'date' => 'date',
         'is_recurring' => 'boolean',
         'is_credit' => 'boolean',
+        'is_debit' => 'boolean',
         'is_debt_payment' => 'boolean',
         'amount_cad' => 'decimal:2',
         'amount_usd' => 'decimal:2',
@@ -216,12 +218,12 @@ class Transaction extends Model
      *
      * Asset accounts: income and credits increase cash; spend and principal decrease it.
      * Liability accounts: regular charges increase the amount owed; principal
-     * payments and credits decrease it.
+     * payments, credits, and debits decrease it.
      */
     public function balanceSign(bool $isLiability): int
     {
         if ($isLiability) {
-            if ($this->isPrincipal() || $this->isInflow()) {
+            if ($this->isPrincipal() || $this->isInflow() || $this->is_debit) {
                 return -1;
             }
 

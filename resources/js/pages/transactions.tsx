@@ -75,6 +75,10 @@ const ASSET_ACCOUNT_TYPES = ['bank', 'investment', 'receivable'];
 function isAssetAccountType(type: string | undefined): boolean {
     return type !== undefined && ASSET_ACCOUNT_TYPES.includes(type);
 }
+
+function isLiabilityAccountType(type: string | undefined): boolean {
+    return type === 'liability';
+}
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 50;
 const SORT_COLUMNS = ['date', 'amount', 'category'] as const;
@@ -123,6 +127,7 @@ interface Transaction {
     comments: string | null;
     is_recurring: boolean;
     is_credit: boolean;
+    is_debit: boolean;
     is_debt_payment: boolean;
     debt_component: string | null;
     category: Category;
@@ -160,6 +165,7 @@ interface TransactionFormData {
     comments: string;
     is_recurring: boolean;
     is_credit: boolean;
+    is_debit: boolean;
     is_debt_payment: boolean;
     debt_component: 'principal' | 'interest' | '';
 }
@@ -222,6 +228,7 @@ export default function Transactions() {
             comments: '',
             is_recurring: false,
             is_credit: false,
+            is_debit: false,
             is_debt_payment: false,
             debt_component: '',
         };
@@ -239,6 +246,9 @@ export default function Transactions() {
         (account) => account.id.toString() === formData.account_id,
     );
     const isAssetAccountSelected = isAssetAccountType(
+        selectedFormAccount?.type,
+    );
+    const isLiabilityAccountSelected = isLiabilityAccountType(
         selectedFormAccount?.type,
     );
     const [filters, setFilters] = useState<FilterState>(() => {
@@ -379,6 +389,7 @@ export default function Transactions() {
             comments: target.comments || '',
             is_recurring: target.is_recurring,
             is_credit: Boolean(target.is_credit),
+            is_debit: Boolean(target.is_debit),
             is_debt_payment: Boolean(target.is_debt_payment),
             debt_component: (target.debt_component || '') as
                 | 'principal'
@@ -532,6 +543,10 @@ export default function Transactions() {
                 isIncomeCategorySelected || !isAssetAccountSelected
                     ? false
                     : formData.is_credit,
+            is_debit:
+                isIncomeCategorySelected || !isLiabilityAccountSelected
+                    ? false
+                    : formData.is_debit,
             is_debt_payment:
                 isIncomeCategorySelected || isDebtCategorySelected
                     ? false
@@ -603,7 +618,8 @@ export default function Transactions() {
                     typeof message === 'string' &&
                     (message.toLowerCase().includes('deposit account') ||
                         message.toLowerCase().includes('money left') ||
-                        message.toLowerCase().includes('asset account'))
+                        message.toLowerCase().includes('asset account') ||
+                        message.toLowerCase().includes('liability account'))
                 ) {
                     setFieldErrors((prev) => ({
                         ...prev,
@@ -646,6 +662,7 @@ export default function Transactions() {
             comments: transaction.comments || '',
             is_recurring: transaction.is_recurring,
             is_credit: Boolean(transaction.is_credit),
+            is_debit: Boolean(transaction.is_debit),
             is_debt_payment: Boolean(transaction.is_debt_payment),
             debt_component: (transaction.debt_component || '') as
                 | 'principal'
@@ -670,6 +687,7 @@ export default function Transactions() {
             comments: transaction.comments || '',
             is_recurring: transaction.is_recurring,
             is_credit: Boolean(transaction.is_credit),
+            is_debit: Boolean(transaction.is_debit),
             is_debt_payment: Boolean(transaction.is_debt_payment),
             debt_component: (transaction.debt_component || '') as
                 | 'principal'
@@ -810,6 +828,7 @@ export default function Transactions() {
             comments: '',
             is_recurring: false,
             is_credit: false,
+            is_debit: false,
             is_debt_payment: false,
             debt_component: '',
         });
@@ -1163,6 +1182,10 @@ export default function Transactions() {
                                                                 nextCategory?.is_income_category
                                                                     ? false
                                                                     : formData.is_credit,
+                                                            is_debit:
+                                                                nextCategory?.is_income_category
+                                                                    ? false
+                                                                    : formData.is_debit,
                                                             is_debt_payment:
                                                                 nextCategory?.is_income_category ||
                                                                 nextCategory?.is_debt_category
@@ -1263,6 +1286,12 @@ export default function Transactions() {
                                                                     nextAccount?.type,
                                                                 )
                                                                     ? formData.is_credit
+                                                                    : false,
+                                                            is_debit:
+                                                                isLiabilityAccountType(
+                                                                    nextAccount?.type,
+                                                                )
+                                                                    ? formData.is_debit
                                                                     : false,
                                                         });
                                                     }}
@@ -1505,6 +1534,11 @@ export default function Transactions() {
                                                                     is_credit:
                                                                         checked ===
                                                                         true,
+                                                                    is_debit:
+                                                                        checked ===
+                                                                        true
+                                                                            ? false
+                                                                            : formData.is_debit,
                                                                     is_debt_payment:
                                                                         checked ===
                                                                         true
@@ -1520,6 +1554,45 @@ export default function Transactions() {
                                                         >
                                                             Credit (refund /
                                                             deposit)
+                                                        </Label>
+                                                    </div>
+                                                )}
+                                            {!isIncomeCategorySelected &&
+                                                isLiabilityAccountSelected && (
+                                                    <div className="flex items-center space-x-2">
+                                                        <Checkbox
+                                                            id="is_debit"
+                                                            checked={
+                                                                formData.is_debit
+                                                            }
+                                                            onCheckedChange={(
+                                                                checked,
+                                                            ) =>
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    is_debit:
+                                                                        checked ===
+                                                                        true,
+                                                                    is_credit:
+                                                                        checked ===
+                                                                        true
+                                                                            ? false
+                                                                            : formData.is_credit,
+                                                                    is_debt_payment:
+                                                                        checked ===
+                                                                        true
+                                                                            ? false
+                                                                            : formData.is_debt_payment,
+                                                                })
+                                                            }
+                                                            data-testid="is-debit-checkbox"
+                                                        />
+                                                        <Label
+                                                            htmlFor="is_debit"
+                                                            className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                                        >
+                                                            Debit (payment /
+                                                            reduction)
                                                         </Label>
                                                     </div>
                                                 )}
@@ -1544,6 +1617,11 @@ export default function Transactions() {
                                                                         true
                                                                             ? false
                                                                             : formData.is_credit,
+                                                                    is_debit:
+                                                                        checked ===
+                                                                        true
+                                                                            ? false
+                                                                            : formData.is_debit,
                                                                 })
                                                             }
                                                             data-testid="is-debt-payment-checkbox"
@@ -2239,6 +2317,14 @@ export default function Transactions() {
                                                                     data-testid={`transaction-credit-badge-${transaction.id}`}
                                                                 >
                                                                     Credit
+                                                                </Badge>
+                                                            )}
+                                                            {transaction.is_debit && (
+                                                                <Badge
+                                                                    variant="secondary"
+                                                                    data-testid={`transaction-debit-badge-${transaction.id}`}
+                                                                >
+                                                                    Debit
                                                                 </Badge>
                                                             )}
                                                             {transaction.is_debt_payment && (

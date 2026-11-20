@@ -28,6 +28,7 @@ class TransactionFactory extends Factory
             'comments' => null,
             'is_recurring' => false,
             'is_credit' => false,
+            'is_debit' => false,
             'is_debt_payment' => false,
             'debt_component' => null,
         ];
