@@ -61,10 +61,11 @@ class ReconciliationTest extends TestCase
             ->firstWhere('account_id', $account->id);
 
         $this->assertNotNull($accountData);
+        // No earlier balance, so the opening is zero and the 100 expense is the whole movement.
         $this->assertEquals(1000, $accountData['recorded']['cad']);
-        $this->assertEquals(1000, $accountData['initial']['cad']);
-        $this->assertEquals(900, $accountData['computed']['cad']);
-        $this->assertEquals(100, $accountData['variance']['cad']);
+        $this->assertEquals(0, $accountData['initial']['cad']);
+        $this->assertEquals(-100, $accountData['computed']['cad']);
+        $this->assertEquals(1100, $accountData['variance']['cad']);
         $this->assertFalse($accountData['is_balanced']);
 
         $check = $response->json('data.records_check');
@@ -167,6 +168,14 @@ class ReconciliationTest extends TestCase
 
         AccountBalance::create([
             'account_id' => $account->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $account->id,
             'period' => '202501',
             'recorded_balance_cad' => 1000,
             'recorded_balance_usd' => 0,
@@ -236,6 +245,14 @@ class ReconciliationTest extends TestCase
         $debtCategory = Category::factory()->debt()->create([
             'code' => 'C044',
             'name' => 'Ford Escape Auto Loan Payment',
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $account->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
         ]);
 
         AccountBalance::create([
@@ -369,6 +386,22 @@ class ReconciliationTest extends TestCase
 
         AccountBalance::create([
             'account_id' => $assetAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $liabilityAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => -500,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $assetAccount->id,
             'period' => '202501',
             'recorded_balance_cad' => 1000,
             'recorded_balance_usd' => 0,
@@ -459,6 +492,22 @@ class ReconciliationTest extends TestCase
 
         AccountBalance::create([
             'account_id' => $assetAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 200,
+            'recorded_balance_cop' => 500000,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $liabilityAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => -500,
+            'recorded_balance_usd' => -50,
+            'recorded_balance_cop' => -100000,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $assetAccount->id,
             'period' => '202501',
             'recorded_balance_cad' => 1000,
             'recorded_balance_usd' => 200,
@@ -527,6 +576,22 @@ class ReconciliationTest extends TestCase
             'type' => 'liability',
             'primary_currency' => 'CAD',
             'is_active' => true,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $assetAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $liabilityAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => -500,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
         ]);
 
         AccountBalance::create([
@@ -926,6 +991,14 @@ class ReconciliationTest extends TestCase
 
         // Create asset without corresponding liability/equity
         // This simulates an unbalanced equation
+        AccountBalance::create([
+            'account_id' => $assetAccount->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+
         AccountBalance::create([
             'account_id' => $assetAccount->id,
             'period' => '202501',

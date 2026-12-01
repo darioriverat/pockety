@@ -113,10 +113,10 @@ test('reconciliation: computed balance reflects linked transactions', async ({
     ).toContainText('1,000');
     await expect(
         cadRow.locator('[data-testid="computed-amount"]'),
-    ).toContainText('900');
+    ).toContainText('-$100.00');
     await expect(
         cadRow.locator('[data-testid="variance-amount"]'),
-    ).toContainText('100');
+    ).toContainText('$1,100.00');
 
     const equationCard = page.getByTestId('accounting-equation-card');
     await expect(equationCard).toBeVisible();
@@ -142,10 +142,10 @@ test('reconciliation: computed balance reflects linked transactions', async ({
     ).toContainText('Test Bank');
     await expect(
         page.getByTestId(`balance-changes-row-${account.id}-initial`),
-    ).toContainText('1,000');
+    ).toContainText('$0.00');
     await expect(
         page.getByTestId(`balance-changes-row-${account.id}-computed`),
-    ).toContainText('900');
+    ).toContainText('-$100.00');
     await expect(
         page.getByTestId(`balance-changes-row-${account.id}-difference`),
     ).toHaveText('$100.00');

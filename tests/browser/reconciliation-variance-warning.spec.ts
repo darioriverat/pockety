@@ -175,6 +175,18 @@ test.describe('Reconciliation - Variance Warnings', () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     account_id: account.data.id,
+                    period: '202412',
+                    recorded_balance_cad: '500.00',
+                    recorded_balance_usd: '0.00',
+                    recorded_balance_cop: '0.00',
+                }),
+            });
+
+            await fetch('/api/account-balances', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    account_id: account.data.id,
                     period: '202501',
                     recorded_balance_cad: '500.00',
                     recorded_balance_usd: '0.00',
@@ -249,7 +261,19 @@ test.describe('Reconciliation - Variance Warnings', () => {
             });
             const account = await accountResponse.json();
 
-            // Create balance without any transactions (perfectly balanced)
+            // Same balance as the prior period and no transactions: variance is zero.
+            await fetch('/api/account-balances', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    account_id: account.data.id,
+                    period: '202412',
+                    recorded_balance_cad: '1000.00',
+                    recorded_balance_usd: '0.00',
+                    recorded_balance_cop: '0.00',
+                }),
+            });
+
             await fetch('/api/account-balances', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

@@ -84,17 +84,12 @@ test('feature 169: zero variance displays in green', async ({
     const groceries = categories.data.find((c) => c.code === 'C001');
     expect(groceries).toBeTruthy();
 
-    // Create account with perfectly balanced state
-    // Recorded balance = 1000, one transaction of 1000 expense
-    // Computed = 1000 - 1000 = 0, but we need variance = 0
-    // Actually, computed = recorded_previous_period - expenses + income
-    // For zero variance: recorded = computed
-    // If recorded = 1000 and no transactions, computed = 0, variance = 1000 (not zero!)
-    // So we need: recorded = 1000, transactions that result in computed = 1000
+    // No earlier balance, so the opening is zero. One $1,000 statement and no
+    // transactions leaves a $1,000 variance. A matching December balance makes
+    // January's unchanged statement balance.
     const account = await createAccount(request, 'Zero Variance Account');
+    await createBalance(request, account.id, '202412', 1000);
     await createBalance(request, account.id, '202501', 1000);
-    // Don't create any transactions - computed will be 1000 (from recorded) minus 0 = 1000
-    // Actually, the backend should set computed = recorded when balanced
 
     await page.goto('/reconciliation');
 
@@ -140,16 +135,9 @@ test('feature 169: significant positive variance displays in yellow/amber', asyn
     const groceries = categories.data.find((c) => c.code === 'C001');
     expect(groceries).toBeTruthy();
 
-    // Create account with significant positive variance (> $10 threshold)
-    // Pattern: recorded - transaction_amount = computed; variance = recorded - computed
-    // Want variance = 20 (significant positive)
-    // Recorded: 1000, Transaction: 980 => Computed: 20, Variance: 1000 - 20 = 980
-    // That's still wrong. Let me try: Recorded: 1020, Transaction: 1000 => Computed: 20, Variance: 1020 - 20 = 1000
-    //
-    // Looking at original test again: Recorded: 1000, Tx: 100 => Computed: 900, Variance: 100
-    // So the formula seems to be: Computed = Recorded - Transaction, Variance = Transaction
-    // For variance = 20: Recorded: 1020, Transaction: 20
+    // Opening 1,000, recorded 1,020, and a 20 expense: computed 980, variance 40.
     const account = await createAccount(request, 'Positive Variance Account');
+    await createBalance(request, account.id, '202412', 1000);
     await createBalance(request, account.id, '202501', 1020);
     await createTransaction(request, {
         accountId: account.id,
@@ -202,9 +190,9 @@ test('feature 169: minor variance displays in neutral/muted color', async ({
     const groceries = categories.data.find((c) => c.code === 'C001');
     expect(groceries).toBeTruthy();
 
-    // Create account with minor variance (< $10 threshold, e.g., $5)
-    // Recorded: 1005, Transaction: 5 => Computed: 1000, Variance: 5
+    // Opening and recorded are both 1,005. A 5 expense leaves a variance of 5.
     const account = await createAccount(request, 'Minor Variance Account');
+    await createBalance(request, account.id, '202412', 1005);
     await createBalance(request, account.id, '202501', 1005);
     await createTransaction(request, {
         accountId: account.id,

@@ -30,9 +30,8 @@ class ReconciliationService
      *
      * For every active account, computes:
      * - Recorded: the manually-entered balance for the period (0 if not yet entered).
-     * - Computed: a "known prior balance" (the most recent recorded balance for a period
-     *   strictly before this one; if none exists yet, the current period's own recorded
-     *   balance is used as the baseline) plus this period's signed transaction deltas.
+     * - Computed: the most recent recorded balance for a period strictly before this
+     *   one (zero when none exists) plus this period's signed transaction deltas.
      *   Asset accounts: minus regular spend, plus income. Debt (principal and interest) is omitted.
      *   Liability accounts: plus regular charges, minus income/credits, minus principal.
      *   Interest is omitted on liabilities.
@@ -235,8 +234,8 @@ class ReconciliationService
      * Per-account CAD equivalent of last recorded (initial) vs computed end value.
      *
      * Initial is the most recent recorded balance strictly before this period
-     * (or this period's recorded balance when none exists). Computed is that
-     * baseline plus this period's signed transaction deltas. USD and COP are
+     * (zero when none exists). Computed is that opening plus this period's
+     * signed transaction deltas. USD and COP are
      * converted to CAD with the same rates as the accounting equation.
      * Difference is initial minus computed so a drop from last recorded
      * (initial bigger than the end value) is a positive amount.
@@ -473,11 +472,11 @@ class ReconciliationService
             ->orderBy('period', 'desc')
             ->first();
 
-        // Base balance to roll forward from: the most recent balance recorded
-        // strictly before this period, or (if this is the first tracked period
-        // for this account) this period's own recorded balance.
+        // Opening balance is the most recent balance recorded strictly before
+        // this period. A period with no earlier balance starts at zero, so the
+        // recorded figure for this period stays the ending balance.
         /** @var AccountBalance|null $base */
-        $base = $priorBalance ?? $recordedBalance;
+        $base = $priorBalance;
 
         $baseCad = $base ? (float) $base->recorded_balance_cad : 0.0;
         $baseUsd = $base ? (float) $base->recorded_balance_usd : 0.0;
