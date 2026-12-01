@@ -1325,4 +1325,127 @@ class ReconciliationTest extends TestCase
         $this->assertEquals(500.0, $c070['principal_cad']);
         $this->assertEquals(50.0, $c070['interest_cad']);
     }
+
+    public function test_reconciliation_uses_the_previous_exchange_rate_when_the_period_has_none(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $account = Account::create([
+            'name' => 'Bancolombia',
+            'type' => 'bank',
+            'primary_currency' => 'COP',
+            'is_active' => true,
+        ]);
+
+        $category = Category::create([
+            'code' => 'C001',
+            'name' => 'Groceries',
+            'is_debt_category' => false,
+            'is_active' => true,
+        ]);
+
+        $this->seedExchangeRate([
+            'period' => '202611',
+            'usd_cad' => 1.5,
+            'usd_cop' => 3000,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $account->id,
+            'period' => '202611',
+            'recorded_balance_cad' => 0,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 300000,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $account->id,
+            'period' => '202612',
+            'recorded_balance_cad' => 0,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 270000,
+        ]);
+
+        Transaction::create([
+            'date' => '2026-12-05',
+            'period' => '202612',
+            'category_id' => $category->id,
+            'account_id' => $account->id,
+            'amount_cop' => 30000,
+        ]);
+
+        $response = $this->getJson('/api/periods/202612/reconciliation');
+
+        $response->assertOk()
+            ->assertJsonPath('data.missing_exchange_rate', true)
+            ->assertJsonPath('data.exchange_rate_fallback_period', '202611');
+
+        $accountData = collect($response->json('data.accounts'))
+            ->firstWhere('account_id', $account->id);
+
+        $this->assertEquals(300000, $accountData['initial']['cop']);
+        $this->assertEquals(270000, $accountData['computed']['cop']);
+
+        $change = collect($response->json('data.balance_changes.accounts'))
+            ->firstWhere('account_id', $account->id);
+
+        // 300,000 COP at 3,000 COP/USD and 1.5 CAD/USD = 150 CAD.
+        // The 30,000 COP expense is 15 CAD, so the end value is 135 CAD.
+        $this->assertEquals(150.0, $change['initial_cad']);
+        $this->assertEquals(135.0, $change['computed_cad']);
+        $this->assertEquals(15.0, $change['difference_cad']);
+        $this->assertEquals(15.0, $response->json('data.expenses_total_cad'));
+    }
+
+    public function test_reconciliation_reports_a_missing_rate_when_no_prior_rate_exists(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $account = Account::create([
+            'name' => 'Bancolombia',
+            'type' => 'bank',
+            'primary_currency' => 'COP',
+            'is_active' => true,
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $account->id,
+            'period' => '202611',
+            'recorded_balance_cad' => 0,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 300000,
+        ]);
+
+        $response = $this->getJson('/api/periods/202612/reconciliation');
+
+        $response->assertOk()
+            ->assertJsonPath('data.missing_exchange_rate', true)
+            ->assertJsonPath('data.exchange_rate_fallback_period', null);
+
+        $change = collect($response->json('data.balance_changes.accounts'))
+            ->firstWhere('account_id', $account->id);
+
+        $this->assertEquals(0.0, $change['initial_cad']);
+        $this->assertEquals(0.0, $change['computed_cad']);
+    }
+
+    public function test_reconciliation_does_not_flag_a_missing_rate_when_the_period_has_one(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->seedExchangeRate([
+            'period' => '202612',
+            'usd_cad' => 1.5,
+            'usd_cop' => 3000,
+        ]);
+
+        $response = $this->getJson('/api/periods/202612/reconciliation');
+
+        $response->assertOk()
+            ->assertJsonPath('data.missing_exchange_rate', false)
+            ->assertJsonPath('data.exchange_rate_fallback_period', null);
+    }
 }

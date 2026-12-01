@@ -863,3 +863,70 @@ describe('Reconciliation - Records Check', () => {
         );
     });
 });
+
+describe('Reconciliation - Missing exchange rate', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const report = {
+        period: '202612',
+        status: 'balanced' as const,
+        accounts: [],
+        accounting_equation: {
+            assets_cad: 0,
+            liabilities_cad: 0,
+            equity_cad: 0,
+            residual_cad: 0,
+            is_balanced: true,
+        },
+        income_total_cad: 0,
+        expenses_total_cad: 0,
+        net_operating_expenses_cad: 0,
+        missing_exchange_rate: true,
+        exchange_rate_fallback_period: '202611',
+    };
+
+    it('explains that CAD equivalents use the previous rate', async () => {
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ data: report }),
+        });
+
+        render(<Reconciliation />);
+        fireEvent.click(screen.getByText('View Reconciliation'));
+
+        expect(
+            await screen.findByTestId('missing-exchange-rate-title'),
+        ).toHaveTextContent('Exchange rate missing');
+        expect(
+            screen.getByTestId('missing-exchange-rate-message'),
+        ).toHaveTextContent('No exchange rate is registered for December 2026.');
+        expect(
+            screen.getByTestId('missing-exchange-rate-message'),
+        ).toHaveTextContent(
+            'CAD equivalents in this report use the November 2026 rate.',
+        );
+    });
+
+    it('says USD and COP are omitted when no earlier rate exists', async () => {
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({
+                data: {
+                    ...report,
+                    exchange_rate_fallback_period: null,
+                },
+            }),
+        });
+
+        render(<Reconciliation />);
+        fireEvent.click(screen.getByText('View Reconciliation'));
+
+        expect(
+            await screen.findByTestId('missing-exchange-rate-message'),
+        ).toHaveTextContent(
+            'USD and COP amounts are left out of the CAD equivalents.',
+        );
+    });
+});

@@ -62,6 +62,26 @@ class ExchangeRate extends Model
             ->first();
     }
 
+    /**
+     * Latest assigned rate from a period strictly before the requested one.
+     */
+    public static function latestBefore(string $period): ?self
+    {
+        $userId = app(OwnerResolverInterface::class)->id();
+
+        $exchangeRate = static::query()
+            ->forUser($userId)
+            ->where('period', '<', $period)
+            ->orderByDesc('period')
+            ->first();
+
+        if (! $exchangeRate || ! $exchangeRate->hasSnapshot()) {
+            return null;
+        }
+
+        return $exchangeRate;
+    }
+
     public function hasSnapshot(): bool
     {
         return $this->snapshot !== null;

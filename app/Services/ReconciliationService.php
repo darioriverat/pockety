@@ -58,7 +58,9 @@ class ReconciliationService
      *     records_check: array<string, mixed>,
      *     income_total_cad: float,
      *     expenses_total_cad: float,
-     *     net_operating_expenses_cad: float
+     *     net_operating_expenses_cad: float,
+     *     missing_exchange_rate: bool,
+     *     exchange_rate_fallback_period: string|null
      * }
      */
     public function reconcileForPeriod(string $period): array
@@ -78,12 +80,14 @@ class ReconciliationService
 
         $accountsBalanced = collect($results)->every(fn (array $result) => $result['is_balanced']);
 
-        $exchangeRate = $this->resolveExchangeRate($period);
+        $assignedRate = $this->resolveExchangeRate($period);
+        $fallbackRate = $assignedRate === null ? ExchangeRate::latestBefore($period) : null;
+        $exchangeRate = $assignedRate ?? $fallbackRate;
         $equation = $this->checkAccountingEquation($results, $exchangeRate, $period);
         $balanceChanges = $this->buildBalanceChanges($results, $exchangeRate);
 
         // Get income and expenses
-        $financialSummary = $this->financialSummaryService->getSummary($period);
+        $financialSummary = $this->financialSummaryService->getSummary($period, $exchangeRate);
         $incomeTotalCad = round((float) $financialSummary['total_income_cad'], 2);
         $expensesTotalCad = round($financialSummary['total_recorded_disbursements_cad'], 2);
         $netOperatingExpensesCad = round($financialSummary['net_operating_expenses_cad'], 2);
@@ -105,11 +109,9 @@ class ReconciliationService
             'income_total_cad' => $incomeTotalCad,
             'expenses_total_cad' => $expensesTotalCad,
             'net_operating_expenses_cad' => $netOperatingExpensesCad,
+            'missing_exchange_rate' => $assignedRate === null,
+            'exchange_rate_fallback_period' => $fallbackRate?->period,
         ];
-
-        if ($exchangeRate === null) {
-            $payload['missing_exchange_rate'] = true;
-        }
 
         return $payload;
     }

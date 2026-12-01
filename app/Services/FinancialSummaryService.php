@@ -72,10 +72,14 @@ class FinancialSummaryService
      *         other_cad: float
      *     }>
      * }
+     *
+     * @param  ExchangeRate|null  $exchangeRate  Rate to convert with. When omitted, the period's own assignment is used.
      */
-    public function getSummary(string $period): array
+    public function getSummary(string $period, ?ExchangeRate $exchangeRate = null): array
     {
-        $exchangeRate = $this->resolveExchangeRate($period);
+        if (func_num_args() < 2) {
+            $exchangeRate = $this->resolveExchangeRate($period);
+        }
         $incomeLines = $this->buildIncomeLines($period, $exchangeRate);
         $totalIncome = 0.0;
         foreach ($incomeLines as $line) {

@@ -25,6 +25,7 @@ import { PageContainer } from '@/components/page-container';
 import { SubsectionHeading } from '@/components/section-heading';
 import TextLink from '@/components/text-link';
 import { formatCurrencyAmount } from '@/lib/currency';
+import { formatPeriod } from '@/lib/periods';
 import {
     ScaleIcon,
     AlertTriangle,
@@ -108,6 +109,8 @@ interface ReconciliationReport {
     income_total_cad: number;
     expenses_total_cad: number;
     net_operating_expenses_cad: number;
+    missing_exchange_rate?: boolean;
+    exchange_rate_fallback_period?: string | null;
 }
 
 const VARIANCE_WARNING_THRESHOLD = 10.0;
@@ -430,6 +433,28 @@ export default function Reconciliation() {
                         )}
                     </CardContent>
                 </Card>
+
+                {report?.missing_exchange_rate && (
+                    <Alert
+                        variant="warning"
+                        data-testid="missing-exchange-rate-banner"
+                    >
+                        <AlertTriangle
+                            className="h-4 w-4"
+                            data-testid="missing-exchange-rate-icon"
+                        />
+                        <AlertTitle data-testid="missing-exchange-rate-title">
+                            Exchange rate missing
+                        </AlertTitle>
+                        <AlertDescription data-testid="missing-exchange-rate-message">
+                            No exchange rate is registered for{' '}
+                            {formatPeriod(report.period)}.
+                            {report.exchange_rate_fallback_period
+                                ? ` CAD equivalents in this report use the ${formatPeriod(report.exchange_rate_fallback_period)} rate.`
+                                : ' USD and COP amounts are left out of the CAD equivalents.'}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 {report && report.status === 'unbalanced' && (
                     <Alert
