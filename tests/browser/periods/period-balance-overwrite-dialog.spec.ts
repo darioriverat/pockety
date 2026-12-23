@@ -30,6 +30,19 @@ async function seedOverwriteScenario(page: Page, request: APIRequestContext) {
     expect(bankResponse.ok()).toBeTruthy();
     const bank = (await bankResponse.json()).data;
 
+    const openingBalanceResponse = await request.post(
+        `/api/accounts/${bank.id}/balances`,
+        {
+            data: {
+                period: '202412',
+                recorded_balance_cad: 1000,
+                recorded_balance_usd: 0,
+                recorded_balance_cop: 0,
+            },
+        },
+    );
+    expect(openingBalanceResponse.ok()).toBeTruthy();
+
     const balanceResponse = await request.post(
         `/api/accounts/${bank.id}/balances`,
         {
@@ -88,7 +101,7 @@ async function seedOverwriteScenario(page: Page, request: APIRequestContext) {
     expect(secondSpend.ok()).toBeTruthy();
 
     await page.reload();
-    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$750.00');
+    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$850.00');
     await expect(page.getByTestId('registered-assets-cad')).toHaveText(
         '$900.00',
     );
@@ -116,14 +129,14 @@ test('overwrite dialog layout is wide, side-by-side, and readable on desktop', a
         '$900.00',
     );
     await expect(page.getByTestId('overwrite-proposed-assets-cad')).toHaveText(
-        '$750.00',
+        '$850.00',
     );
     await expect(
         page.getByTestId('overwrite-figures-differ-warning'),
     ).toBeVisible();
     await expect(
         page.getByTestId('overwrite-proposed-assets-cad-delta'),
-    ).toHaveText('-$150.00');
+    ).toHaveText('-$50.00');
     await expect(
         page
             .getByTestId('overwrite-existing-assets-cad')
@@ -272,7 +285,7 @@ test('overwrite dialog stacks on mobile and cancel preserves balance', async ({
     await expect(page.getByTestId('registered-assets-cad')).toHaveText(
         '$900.00',
     );
-    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$750.00');
+    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$850.00');
 
     expect(consoleErrors).toEqual([]);
 });

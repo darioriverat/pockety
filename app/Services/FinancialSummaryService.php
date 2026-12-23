@@ -40,6 +40,7 @@ class FinancialSummaryService
      * minus complementary cash spends marked as paying a debt.
      * Debt INTEREST remains included.
      *
+     * @param  ExchangeRate|null  $exchangeRate  Rate to convert with. When omitted, the period's own assignment is used.
      * @return array{
      *     period: string,
      *     total_income_cad: float,
@@ -72,8 +73,6 @@ class FinancialSummaryService
      *         other_cad: float
      *     }>
      * }
-     *
-     * @param  ExchangeRate|null  $exchangeRate  Rate to convert with. When omitted, the period's own assignment is used.
      */
     public function getSummary(string $period, ?ExchangeRate $exchangeRate = null): array
     {

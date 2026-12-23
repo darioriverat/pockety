@@ -90,14 +90,14 @@ test('debit checkbox stays hidden until a liability account is selected', async 
     await openAddTransactionDialog(page);
 
     const dialog = page.getByTestId('transaction-form-dialog');
-    await expect(
-        dialog.getByLabel('Debit (payment / reduction)'),
-    ).toHaveCount(0);
+    await expect(dialog.getByLabel('Debit (payment / reduction)')).toHaveCount(
+        0,
+    );
 
     await selectAccount(page, asset.name);
-    await expect(
-        dialog.getByLabel('Debit (payment / reduction)'),
-    ).toHaveCount(0);
+    await expect(dialog.getByLabel('Debit (payment / reduction)')).toHaveCount(
+        0,
+    );
 
     await selectAccount(page, liability.name);
     await expect(
@@ -172,9 +172,9 @@ test('switching a checked debit to an asset clears the flag', async ({
     ).toBeChecked();
 
     await selectAccount(page, asset.name);
-    await expect(
-        dialog.getByLabel('Debit (payment / reduction)'),
-    ).toHaveCount(0);
+    await expect(dialog.getByLabel('Debit (payment / reduction)')).toHaveCount(
+        0,
+    );
 
     await dialog.getByRole('combobox', { name: 'Currency' }).click();
     await page.getByRole('option', { name: 'CAD', exact: true }).click();
