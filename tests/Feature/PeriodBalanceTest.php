@@ -123,7 +123,7 @@ class PeriodBalanceTest extends TestCase
         $conflict->assertStatus(409)
             ->assertJsonPath('error', 'A balance already exists for this period.')
             ->assertJsonPath('data.existing.assets_cad', 900)
-            ->assertJsonPath('data.proposed.assets_cad', 750);
+            ->assertJsonPath('data.proposed.assets_cad', 850);
 
         $this->assertDatabaseHas('period_balances', [
             'period' => '202501',
@@ -159,19 +159,19 @@ class PeriodBalanceTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('data.assets_cad', 750)
-            ->assertJsonPath('data.equity_cad', 750)
+            ->assertJsonPath('data.assets_cad', 850)
+            ->assertJsonPath('data.equity_cad', 850)
             ->assertJsonPath('meta.overwritten', true);
 
         $this->assertSame(1, PeriodBalance::query()->count());
         $this->assertDatabaseHas('period_balances', [
             'period' => '202501',
-            'assets_cad' => 750,
+            'assets_cad' => 850,
         ]);
         $this->assertDatabaseHas('account_balances', [
             'account_id' => $this->account->id,
             'period' => '202501',
-            'recorded_balance_cad' => 750,
+            'recorded_balance_cad' => 850,
         ]);
 
         $history = PeriodBalanceHistory::query()->where('period', '202501')->first();
@@ -183,7 +183,7 @@ class PeriodBalanceTest extends TestCase
 
         $show = $this->getJson('/api/period-balances?period=202501');
         $show->assertOk()
-            ->assertJsonPath('data.registered.assets_cad', 750)
+            ->assertJsonPath('data.registered.assets_cad', 850)
             ->assertJsonPath('meta.history_count', 1)
             ->assertJsonPath('data.history.0.assets_cad', 900);
     }
@@ -236,6 +236,14 @@ class PeriodBalanceTest extends TestCase
         $this->category = Category::factory()->create([
             'code' => 'C001',
             'name' => 'Groceries',
+        ]);
+
+        AccountBalance::create([
+            'account_id' => $this->account->id,
+            'period' => '202412',
+            'recorded_balance_cad' => 1000,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
         ]);
 
         AccountBalance::create([

@@ -160,6 +160,13 @@ class DashboardTest extends TestCase
 
         AccountBalance::create([
             'account_id' => $balancedAccount->id,
+            'period' => '202512',
+            'recorded_balance_cad' => 1000.00,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
+        AccountBalance::create([
+            'account_id' => $balancedAccount->id,
             'period' => $period,
             'recorded_balance_cad' => 1000.00,
             'recorded_balance_usd' => 0,
@@ -172,6 +179,13 @@ class DashboardTest extends TestCase
             'name' => 'Unbalanced Account',
         ]);
 
+        AccountBalance::create([
+            'account_id' => $unbalancedAccount->id,
+            'period' => '202512',
+            'recorded_balance_cad' => 500.00,
+            'recorded_balance_usd' => 0,
+            'recorded_balance_cop' => 0,
+        ]);
         AccountBalance::create([
             'account_id' => $unbalancedAccount->id,
             'period' => $period,

@@ -901,7 +901,9 @@ describe('Reconciliation - Missing exchange rate', () => {
         ).toHaveTextContent('Exchange rate missing');
         expect(
             screen.getByTestId('missing-exchange-rate-message'),
-        ).toHaveTextContent('No exchange rate is registered for December 2026.');
+        ).toHaveTextContent(
+            'No exchange rate is registered for December 2026.',
+        );
         expect(
             screen.getByTestId('missing-exchange-rate-message'),
         ).toHaveTextContent(

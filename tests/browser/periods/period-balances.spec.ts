@@ -34,6 +34,19 @@ test('user can register a period balance from reconciliation figures and overwri
     expect(bankResponse.ok()).toBeTruthy();
     const bank = (await bankResponse.json()).data;
 
+    const openingBalanceResponse = await request.post(
+        `/api/accounts/${bank.id}/balances`,
+        {
+            data: {
+                period: '202412',
+                recorded_balance_cad: 1000,
+                recorded_balance_usd: 0,
+                recorded_balance_cop: 0,
+            },
+        },
+    );
+    expect(openingBalanceResponse.ok()).toBeTruthy();
+
     const balanceResponse = await request.post(
         `/api/accounts/${bank.id}/balances`,
         {
@@ -115,7 +128,7 @@ test('user can register a period balance from reconciliation figures and overwri
     expect(extraSpend.ok()).toBeTruthy();
 
     await page.reload();
-    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$750.00');
+    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$850.00');
     await expect(page.getByTestId('registered-assets-cad')).toHaveText(
         '$900.00',
     );
@@ -126,7 +139,7 @@ test('user can register a period balance from reconciliation figures and overwri
         page.getByTestId('balance-figures-differ-warning'),
     ).toContainText(/overwrite/i);
     await expect(page.getByTestId('proposed-assets-cad-delta')).toHaveText(
-        '-$150.00',
+        '-$50.00',
     );
     await expect(page.getByTestId('proposed-balance-card')).toHaveAttribute(
         'data-differs',
@@ -157,7 +170,7 @@ test('user can register a period balance from reconciliation figures and overwri
     ).toBeVisible();
     await expect(
         page.getByTestId('overwrite-proposed-assets-cad-delta'),
-    ).toHaveText('-$150.00');
+    ).toHaveText('-$50.00');
     await expect(page.getByTestId('overwrite-balance-title')).toHaveText(
         'Overwrite existing balance?',
     );
@@ -165,7 +178,7 @@ test('user can register a period balance from reconciliation figures and overwri
         '$900.00',
     );
     await expect(page.getByTestId('overwrite-proposed-assets-cad')).toHaveText(
-        '$750.00',
+        '$850.00',
     );
 
     await page.getByTestId('overwrite-balance-confirm').click();
@@ -173,22 +186,22 @@ test('user can register a period balance from reconciliation figures and overwri
         'overwritten',
     );
     await expect(page.getByTestId('registered-assets-cad')).toHaveText(
-        '$750.00',
+        '$850.00',
     );
-    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$600.00');
+    await expect(page.getByTestId('proposed-assets-cad')).toHaveText('$850.00');
     await expect(
         page.getByTestId('balance-figures-differ-warning'),
     ).toBeVisible();
-    await expect(page.getByTestId('proposed-assets-cad-delta')).toHaveText(
-        '-$150.00',
-    );
+    await expect(
+        page.getByTestId('balance-figures-differ-warning'),
+    ).toContainText(/status differs/i);
 
     const savedBalances = await request.get(
         `/api/accounts/${bank.id}/balances?period=202501`,
     );
     expect(savedBalances.ok()).toBeTruthy();
     const savedBalance = (await savedBalances.json()).data[0];
-    expect(savedBalance.recorded_balance_cad).toBe(750);
+    expect(savedBalance.recorded_balance_cad).toBe(850);
     await expect(page.getByTestId('balance-history-table')).toBeVisible();
     await expect(
         page.locator('[data-testid^="balance-history-assets-"]'),

@@ -1,12 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import { exit } from 'node:process';
 
 let isDockerEnv: boolean = true;
 
 if (process.env.DOCKER_ENV === 'false') {
     isDockerEnv = false;
-} else if (process.env.DOCKER_ENV === 'true' || process.env.DOCKER_ENV === undefined) {
+} else if (
+    process.env.DOCKER_ENV === 'true' ||
+    process.env.DOCKER_ENV === undefined
+) {
     isDockerEnv = true;
 } else {
     isDockerEnv = Boolean(process.env.DOCKER_ENV);
