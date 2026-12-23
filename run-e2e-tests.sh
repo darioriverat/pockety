@@ -78,12 +78,12 @@ echo "======================================================================"
 echo ""
 
 PLAYWRIGHT_BASE_URL="$BASE_URL" npx playwright test \
-    tests/browser/e2e-category-workflow.spec.ts \
-    tests/browser/e2e-two-user-isolation.spec.ts \
-    tests/browser/e2e-category-create-workflow.spec.ts \
-    tests/browser/e2e-category-edit-workflow.spec.ts \
-    tests/browser/e2e-category-inactivate-picker.spec.ts \
-    tests/browser/e2e-delete-rejection.spec.ts \
+    tests/browser/categories/e2e-category-workflow.spec.ts \
+    tests/browser/auth/e2e-two-user-isolation.spec.ts \
+    tests/browser/categories/e2e-category-create-workflow.spec.ts \
+    tests/browser/categories/e2e-category-edit-workflow.spec.ts \
+    tests/browser/categories/e2e-category-inactivate-picker.spec.ts \
+    tests/browser/transactions/e2e-delete-rejection.spec.ts \
     --reporter=list
 
 # Check exit code

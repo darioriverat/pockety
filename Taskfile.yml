@@ -92,7 +92,7 @@ tasks:
             -w {{ .PROJECT_ROOT }} {{ .DOCKER_CONTAINER_NAME }} \
             bash -lc "php artisan  tinker --execute \"if (config('database.default') === 'sqlite') { echo 'SQLite database is in use'; } else { echo 'Database must be sqlite!'; exit(1); };\""
       - |
-        docker exec -u {{ .DOCKER_CONTAINER_USER }} \
+        docker exec -it -u {{ .DOCKER_CONTAINER_USER }} \
             -w {{ .PROJECT_ROOT }} {{ .DOCKER_CONTAINER_NAME }} \
             bash -lc "PLAYWRIGHT_BASE_URL=\"{{ .PLAYWRIGHT_BASE_URL }}\" npm run test:browser"
   browser-tests-single:
