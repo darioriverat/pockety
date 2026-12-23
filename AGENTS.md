@@ -34,3 +34,38 @@ task shell-root
 ```shell
 task tests
 ```
+
+## Browser tests
+
+Playwright specs live in feature folders under `tests/browser/`. Shared helpers
+stay in `tests/browser/helpers.ts`. Do not add `*.spec.ts` files at the
+`tests/browser/` root.
+
+Current suites, each run as its own GitHub Actions job:
+
+- `accounts`
+- `auth`
+- `budgets`
+- `categories`
+- `dashboard`
+- `layout`
+- `periods`
+- `quality`
+- `reconciliation`
+- `reports`
+- `settings`
+- `styles`
+- `transactions`
+
+When creating a browser test:
+
+1. Put the spec in the matching suite folder, for example `tests/browser/transactions/transactions.spec.ts`.
+2. Import helpers with `../helpers`.
+3. Call `resetBrowserState()` in `beforeAll` or `beforeEach` so the spec starts from a known database.
+4. Keep the spec independent. Do not rely on data created by another spec.
+5. If the feature does not fit an existing suite, add a new folder and add that folder name to the `suite` matrix in `.github/workflows/browser-tests.yml`. CI runs `npx playwright test tests/browser/<suite>` for each matrix entry.
+
+`task browser-tests` runs the whole tree locally. Run one file with
+`PLAYWRIGHT_TEST_FILE=tests/browser/categories/category-inactivate.spec.ts task browser-tests-single`.
+Playwright workers stay at `1` because the suite shares one SQLite database.
+

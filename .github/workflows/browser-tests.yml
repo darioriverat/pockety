@@ -8,15 +8,31 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: browser-tests-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  browser-tests:
-    name: browser-tests
+  suites:
+    name: browser-tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - accounts
+          - auth
+          - budgets
+          - categories
+          - dashboard
+          - layout
+          - periods
+          - quality
+          - reconciliation
+          - reports
+          - settings
+          - styles
+          - transactions
+    concurrency:
+      group: browser-tests-${{ github.workflow }}-${{ github.ref }}-${{ matrix.suite }}
+      cancel-in-progress: true
     env:
       APP_URL: http://127.0.0.1:8000
       PLAYWRIGHT_BASE_URL: http://127.0.0.1:8000
@@ -93,7 +109,7 @@ jobs:
           exit 1
 
       - name: Run browser tests
-        run: npm run test:browser
+        run: npx playwright test tests/browser/${{ matrix.suite }}
 
       - name: Collect browser failure output
         if: failure()
@@ -108,7 +124,20 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-failures
+          name: browser-test-failures-${{ matrix.suite }}
           path: browser-test-failures
           if-no-files-found: ignore
           retention-days: 7
+
+  browser-tests:
+    name: browser-tests
+    needs: [suites]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check suite results
+        run: |
+          if [ "${{ needs.suites.result }}" != "success" ]; then
+            echo "One or more browser test suites failed: ${{ needs.suites.result }}"
+            exit 1
+          fi

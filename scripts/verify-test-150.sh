@@ -33,7 +33,7 @@ echo ""
 # Step 3: Run browser test
 echo "Step 3: Running browser test..."
 docker exec -u appuser web_app bash -lc "cd /var/www/vhosts && npx playwright install chromium"
-docker exec -u appuser web_app bash -lc "cd /var/www/vhosts && PLAYWRIGHT_BASE_URL=http://host.docker.internal:8080 npx playwright test tests/browser/error-messages.spec.ts"
+docker exec -u appuser web_app bash -lc "cd /var/www/vhosts && PLAYWRIGHT_BASE_URL=http://host.docker.internal:8080 npx playwright test tests/browser/quality/error-messages.spec.ts"
 
 if [ $? -ne 0 ]; then
     echo "❌ Browser test failed"
@@ -61,4 +61,4 @@ echo "  - resources/js/pages/reconciliation.tsx"
 echo ""
 echo "Files added:"
 echo "  - resources/js/pages/transactions-error-messages.test.tsx"
-echo "  - tests/browser/error-messages.spec.ts"
+echo "  - tests/browser/quality/error-messages.spec.ts"
